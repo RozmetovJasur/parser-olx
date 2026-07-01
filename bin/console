@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use App\Console\ParseCommand;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\Console\Application;
+
+/** @var ContainerInterface $container */
+$container = require dirname(__DIR__) . '/config/bootstrap.php';
+
+$app = new Application('olx.uz parser', '1.0.0');
+$app->add($container->get(ParseCommand::class));
+$app->run();

@@ -1,0 +1,116 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ listing.title }}{% endblock %}
+
+{% block content %}
+    <a href="{{ url_for('catalog.source', {source: run.source}) }}?version={{ run.version }}" class="btn btn-sm btn-outline-secondary mb-3">← Katalogga qaytish</a>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h1 class="h3">{{ listing.title }}</h1>
+            <div class="fs-2 fw-bold text-primary mb-2">{{ listing.formattedPrice() }}</div>
+            <p class="text-muted">
+                {{ listing.location }}{% if listing.posted_at %} · {{ listing.posted_at }}{% endif %}
+                · <span class="badge text-bg-primary">v{{ run.version }}</span>
+                {% if listing.parsed_at %} · parse: {{ listing.parsed_at|date('Y-m-d H:i') }}{% endif %}
+            </p>
+
+            {% if listing.description %}
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Tavsif</h5>
+                        <p class="card-text" style="white-space: pre-line;">{{ listing.description }}</p>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if listing.images %}
+                <h5>Rasmlar <span class="text-muted">({{ listing.images|length }})</span></h5>
+                <div class="row row-cols-2 row-cols-md-3 g-2">
+                    {% for img in listing.images %}
+                        <div class="col">
+                            <img src="{{ img }}" class="img-fluid rounded border gallery-thumb"
+                                 style="cursor:pointer; aspect-ratio:4/3; object-fit:cover; width:100%;"
+                                 data-bs-toggle="modal" data-bs-target="#galleryModal" data-index="{{ loop.index0 }}"
+                                 alt="Rasm {{ loop.index }}" loading="lazy">
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {# Galereya modal — carousel #}
+                <div class="modal fade" id="galleryModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered">
+                        <div class="modal-content bg-dark">
+                            <div class="modal-header border-0 py-2">
+                                <span class="text-white-50 small" id="galleryCounter"></span>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Yopish"></button>
+                            </div>
+                            <div class="modal-body p-0">
+                                <div id="galleryCarousel" class="carousel slide">
+                                    <div class="carousel-inner">
+                                        {% for img in listing.images %}
+                                            <div class="carousel-item {{ loop.first ? 'active' : '' }}">
+                                                <img src="{{ img }}" class="d-block w-100" style="max-height:80vh; object-fit:contain;" alt="Rasm {{ loop.index }}">
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% if listing.images|length > 1 %}
+                                        <button class="carousel-control-prev" type="button" data-bs-target="#galleryCarousel" data-bs-slide="prev">
+                                            <span class="carousel-control-prev-icon"></span><span class="visually-hidden">Oldingi</span>
+                                        </button>
+                                        <button class="carousel-control-next" type="button" data-bs-target="#galleryCarousel" data-bs-slide="next">
+                                            <span class="carousel-control-next-icon"></span><span class="visually-hidden">Keyingi</span>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm position-sticky" style="top: 1rem;">
+                <div class="card-body">
+                    <h5 class="card-title">Sotuvchi</h5>
+                    <p class="fw-semibold mb-2">{{ listing.seller_name ?? 'Noma\'lum' }}</p>
+                    {% if listing.seller_active_count is not null %}
+                        <span class="badge text-bg-info mb-3">Jami aktiv e'lonlar: {{ listing.seller_active_count }}</span>
+                    {% endif %}
+                    {% if listing.seller_profile_url %}
+                        <div class="mb-3">
+                            <a href="{{ listing.seller_profile_url }}" target="_blank" rel="noopener" class="link-secondary small">Sotuvchi profili ↗</a>
+                        </div>
+                    {% endif %}
+                    {% set siteName = {'olx': 'OLX.uz', 'uybor': 'Uybor.uz', 'realt24': 'Realt24.uz'}[listing.source] ?? 'manbada' %}
+                    <a href="{{ listing.url }}" target="_blank" rel="noopener" class="btn btn-primary w-100">{{ siteName }}'da ochish ↗</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+{% if listing.images %}
+<script>
+(function () {
+    var total = {{ listing.images|length }};
+    var carouselEl = document.getElementById('galleryCarousel');
+    var counter = document.getElementById('galleryCounter');
+    var carousel = bootstrap.Carousel.getOrCreateInstance(carouselEl, { interval: false });
+
+    function setCounter(i) { if (counter) { counter.textContent = (i + 1) + ' / ' + total; } }
+
+    document.querySelectorAll('.gallery-thumb').forEach(function (t) {
+        t.addEventListener('click', function () {
+            var i = parseInt(this.getAttribute('data-index'), 10) || 0;
+            carousel.to(i);
+            setCounter(i);
+        });
+    });
+
+    carouselEl.addEventListener('slid.bs.carousel', function (e) { setCounter(e.to); });
+})();
+</script>
+{% endif %}
+{% endblock %}
